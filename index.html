@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>전신 근육 퀴즈</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f2f2f7;padding:20px;}
+.card{background:#fff;padding:20px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+select,button{width:100%;padding:12px;margin-top:10px;font-size:15px;border-radius:10px;}
+button{border:none;background:#007aff;color:white;}
+.secondary{background:#ff3b30;}
+.answer{display:none;margin-top:15px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="card">
+  <select id="partSelect">
+    <option value="all">전체</option>
+    <option value="neck">목</option>
+    <option value="back">등</option>
+    <option value="chest">가슴</option>
+    <option value="abdomen">복부</option>
+    <option value="upper">상지</option>
+    <option value="lower">하지</option>
+    <option value="wrong">오답만</option>
+  </select>
+
+  <h2 id="question"></h2>
+  <div id="answer" class="answer"></div>
+
+  <button onclick="showAnswer()">정답 보기</button>
+  <button onclick="markWrong()" class="secondary">오답으로 표시</button>
+  <button onclick="nextQuestion()">다음 문제</button>
+</div>
+
+<script>
+const muscles = [
+  // Neck
+  {part:"neck",en:"Sternocleidomastoid",kr:"흉쇄유돌근/목빗근"},
+  {part:"neck",en:"Anterior scalene",kr:"앞사각근/전사각근"},
+  {part:"neck",en:"Middle scalene",kr:"중간사각근/중사각근"},
+  {part:"neck",en:"Posterior scalene",kr:"뒤사각근/후사각근"},
+  {part:"neck",en:"Longus colli",kr:"경장근/긴목근"},
+  {part:"neck",en:"Longus capitis",kr:"두장근/긴머리근"},
+  // Back
+  {part:"back",en:"Trapezius",kr:"승모근/등세모근"},
+  {part:"back",en:"Latissimus dorsi",kr:"광배근/넓은등근"},
+  {part:"back",en:"Levator scapulae",kr:"견갑거근/어깨올림근"},
+  {part:"back",en:"Rhomboid minor",kr:"작은마름근/소능형근"},
+  {part:"back",en:"Rhomboid major",kr:"큰마름근/대능형근"},
+  {part:"back",en:"Erector spinae",kr:"척추기립근/등곧은근"},
+  {part:"back",en:"Semispinalis",kr:"반극근/반가시근"},
+  {part:"back",en:"Multifidus",kr:"다열근/여러갈래근"},
+  {part:"back",en:"Rotatores",kr:"회선근/돌림근"},
+  {part:"back",en:"Splenius capitis",kr:"머리널판근/두판근"},
+  {part:"back",en:"Splenius cervicis",kr:"목널판근/경판근"},
+  // Chest
+  {part:"chest",en:"Pectoralis major",kr:"대흉근/큰가슴근"},
+  {part:"chest",en:"Pectoralis minor",kr:"소흉근/작은가슴근"},
+  {part:"chest",en:"Serratus anterior",kr:"전거근/앞톱니근"},
+  {part:"chest",en:"Subclavius",kr:"쇄골하근/빗장밑근"},
+  {part:"chest",en:"External intercostals",kr:"외늑간근/바깥갈비사이근"},
+  {part:"chest",en:"Internal intercostals",kr:"내늑간근/안쪽갈비사이근"},
+  {part:"chest",en:"Diaphragm",kr:"횡격막/가로막"},
+  // Abdomen
+  {part:"abdomen",en:"Rectus abdominis",kr:"복직근/곧은배근"},
+  {part:"abdomen",en:"External oblique",kr:"외복사근/바깥빗배근"},
+  {part:"abdomen",en:"Internal oblique",kr:"내복사근/안쪽빗배근"},
+  {part:"abdomen",en:"Transversus abdominis",kr:"복횡근/배가로근"},
+  {part:"abdomen",en:"Quadratus lumborum",kr:"요방형근/허리네모근"},
+  // Upper
+  {part:"upper",en:"Deltoid",kr:"삼각근/세모근"},
+  {part:"upper",en:"Supraspinatus",kr:"극상근/위가시근"},
+  {part:"upper",en:"Infraspinatus",kr:"극하근/아래가시근"},
+  {part:"upper",en:"Teres minor",kr:"소원근/작은원근"},
+  {part:"upper",en:"Subscapularis",kr:"견갑하근/어깨밑근"},
+  {part:"upper",en:"Teres major",kr:"대원근/큰원근"},
+  {part:"upper",en:"Biceps brachii",kr:"상완이두근/두갈래팔근"},
+  {part:"upper",en:"Brachialis",kr:"상완근/위팔근"},
+  {part:"upper",en:"Coracobrachialis",kr:"오훼완근/부리위팔근"},
+  {part:"upper",en:"Triceps brachii",kr:"상완삼두근/세갈래팔근"},
+  {part:"upper",en:"Anconeus",kr:"주근/팔꿈치근"},
+  // Lower
+  {part:"lower",en:"Gluteus maximus",kr:"대둔근/큰볼기근"},
+  {part:"lower",en:"Gluteus medius",kr:"중둔근/중간볼기근"},
+  {part:"lower",en:"Gluteus minimus",kr:"소둔근/작은볼기근"},
+  {part:"lower",en:"Tensor fasciae latae",kr:"대퇴근막장근/넙다리근막긴장근"},
+  {part:"lower",en:"Piriformis",kr:"이상근/궁둥구멍근"},
+  {part:"lower",en:"Iliopsoas",kr:"장요근/엉덩허리근"},
+  {part:"lower",en:"Sartorius",kr:"봉공근/재봉근"},
+  {part:"lower",en:"Quadriceps femoris",kr:"대퇴사두근/넙다리네갈래근"},
+  {part:"lower",en:"Adductor longus",kr:"장내전근/긴모음근"},
+  {part:"lower",en:"Adductor brevis",kr:"단내전근/짧은모음근"},
+  {part:"lower",en:"Adductor magnus",kr:"대내전근/큰모음근"},
+  {part:"lower",en:"Gracilis",kr:"박근/가는근"},
+  {part:"lower",en:"Biceps femoris",kr:"대퇴이두근/넙다리두갈래근"},
+  {part:"lower",en:"Semitendinosus",kr:"반건양근/반힘줄근"},
+  {part:"lower",en:"Semimembranosus",kr:"반막양근/반막근"},
+  {part:"lower",en:"Tibialis anterior",kr:"전경골근/앞정강근"},
+  {part:"lower",en:"Extensor digitorum longus",kr:"장지신근/긴발가락폄근"},
+  {part:"lower",en:"Fibularis longus",kr:"장비골근/긴종아리근"},
+  {part:"lower",en:"Fibularis brevis",kr:"단비골근/짧은종아리근"},
+  {part:"lower",en:"Gastrocnemius",kr:"비복근/장딴지근"},
+  {part:"lower",en:"Soleus",kr:"가자미근/넙치근"},
+  {part:"lower",en:"Plantaris",kr:"족저근/발바닥근"},
+  {part:"lower",en:"Popliteus",kr:"슬와근/오금근"},
+  {part:"lower",en:"Tibialis posterior",kr:"후경골근/뒤정강근"},
+  {part:"lower",en:"Flexor digitorum longus",kr:"장지굴근/긴발가락굽힘근"},
+  {part:"lower",en:"Flexor hallucis longus",kr:"장무지굴근/긴엄지굽힘근"}
+];
+
+let currentQuestion = null;
+let wrongList = [];
+let filteredMuscles = muscles;
+
+function pickQuestion() {
+    const part = document.getElementById("partSelect").value;
+
+    if(part === "all") filteredMuscles = muscles;
+    else if(part === "wrong") filteredMuscles = wrongList.length ? wrongList : muscles;
+    else filteredMuscles = muscles.filter(m => m.part === part);
+
+    currentQuestion = filteredMuscles[Math.floor(Math.random() * filteredMuscles.length)];
+
+    document.getElementById("question").innerText = `${currentQuestion.kr}은(는) 어떤 근육일까요?`;
+    document.getElementById("answer").innerHTML = `<strong>EN:</strong> ${currentQuestion.en}`;
+    document.getElementById("answer").style.display = "none";
+}
+
+function showAnswer(){
+    if(currentQuestion){
+        document.getElementById("answer").style.display = "block";
+    }
+}
+
+function nextQuestion(){
+    pickQuestion();
+}
+
+function markWrong(){
+    if(currentQuestion && !wrongList.includes(currentQuestion)){
+        wrongList.push(currentQuestion);
+        alert("오답으로 저장되었습니다.");
+    }
+}
+
+// 초기 문제 로딩
+pickQuestion();
+</script>
+</body>
+</html>
